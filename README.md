@@ -1,134 +1,128 @@
-# Cat/Dog Breed Classifier
+# AnimalScan
 
-Веб-приложение для определения, кошка или собака на фото, и предсказания породы.
+AnimalScan is a web app that recognizes whether an uploaded image contains a cat or a dog and predicts the breed.
 
-## Структура датасета
+The project has two versions:
 
-Положи фото так:
+- `docs/` - static GitHub Pages version. It runs the neural network in the browser with ONNX Runtime Web.
+- `app.py` - local FastAPI version for development and testing with PyTorch.
 
-```text
-data/
-  train/
-    cat/
-      bengal/
-        img001.jpg
-      siamese/
-        img002.jpg
-    dog/
-      beagle/
-        img003.jpg
-      husky/
-        img004.jpg
-```
+## Live Site
 
-Если есть отдельная валидация, добавь:
+After GitHub Pages is enabled, the site will be available at:
 
 ```text
-data/
-  val/
-    cat/
-      bengal/
-    dog/
-      beagle/
+https://samirssp.github.io/AnimalScan/
 ```
 
-Если папки `val` нет, `train.py` сам сделает разбиение.
+## GitHub Pages Files
 
-## Установка
+The deployed site is inside `docs`:
+
+```text
+docs/
+  index.html
+  style.css
+  app.js
+  model.onnx
+  labels.json
+  .nojekyll
+```
+
+`model.onnx` is required. Without it, the site opens but cannot classify images.
+
+## Features
+
+- Upload a pet photo from the browser.
+- Predict cat or dog.
+- Predict one of 37 breeds.
+- Show prediction confidence.
+- Runs fully on GitHub Pages without a Python server.
+
+## Local FastAPI Version
+
+Install dependencies:
 
 ```powershell
-cd outputs\catdog_breed_app
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-## Обучение
-
-Для твоего датасета `Cats-and-Dogs-Breed-Dataset-main` команда такая:
+Run the local app:
 
 ```powershell
-python train.py --data-dir Cats-and-Dogs-Breed-Dataset-main --epochs 8 --batch-size 16
+python -m uvicorn app:app --reload
 ```
 
-Скрипт понимает оба формата:
+Open:
+
+```text
+http://127.0.0.1:8000
+```
+
+## Training
+
+Expected dataset format:
 
 ```text
 Cats-and-Dogs-Breed-Dataset-main/
   TRAIN/
     abyssinian/
     american_bulldog/
+    bengal/
     ...
 ```
 
-и:
-
-```text
-data/
-  train/
-    cat/
-      bengal/
-    dog/
-      beagle/
-```
+Train:
 
 ```powershell
-python train.py --data-dir data --epochs 8 --batch-size 16
+python train.py --data-dir Cats-and-Dogs-Breed-Dataset-main --epochs 8 --batch-size 16
 ```
 
-Если при первом запуске PyTorch не сможет скачать предобученные веса, можно обучить с нуля:
-
-```powershell
-python train.py --data-dir data --epochs 20 --batch-size 16 --no-pretrained
-```
-
-После обучения появятся:
+Training creates:
 
 ```text
 artifacts/model.pt
 artifacts/labels.json
 ```
 
-## Запуск веб-приложения
+## Export For GitHub Pages
+
+Export the trained PyTorch model to ONNX:
 
 ```powershell
-uvicorn app:app --reload
-```
-
-Открой:
-
-```text
-http://127.0.0.1:8000
-```
-
-## Публикация на GitHub Pages
-
-GitHub Pages не запускает Python/FastAPI, поэтому для GitHub нужна статическая версия.
-Она лежит в папке `docs` и использует ONNX Runtime Web.
-
-Сначала экспортируй обученную модель:
-
-```powershell
-pip install onnx
 python export_to_docs.py
 ```
 
-После этого в `docs` появятся:
+This creates:
 
 ```text
-model.onnx
-labels.json
+docs/model.onnx
+docs/labels.json
 ```
 
-Дальше загрузи проект в GitHub и в настройках репозитория выбери:
+## GitHub Pages Setup
+
+In the GitHub repository:
 
 ```text
-Settings -> Pages -> Build and deployment -> Deploy from a branch -> main / docs
+Settings -> Pages -> Build and deployment
+Source: Deploy from a branch
+Branch: main
+Folder: /docs
 ```
 
-## Советы по качеству
+Then save and wait a few minutes for deployment.
 
-- Для каждой породы желательно хотя бы 100-200 фото.
-- Не смешивай породы в одной папке.
-- Названия пород лучше писать латиницей без пробелов: `german_shepherd`, `maine_coon`.
-- Для хорошего результата используй фото с разными фонами, углами, освещением и возрастом животного.
+## Notes
+
+The dataset and local PyTorch artifacts are intentionally ignored by Git:
+
+```text
+Cats-and-Dogs-Breed-Dataset-main/
+data/
+artifacts/
+```
+
+Only the browser-ready ONNX model in `docs/model.onnx` is committed for GitHub Pages.
