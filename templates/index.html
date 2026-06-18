@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AnimalScan - распознавание пород</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="AnimalScan">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="brand-face"></span>
+      </span>
+      <span>AnimalScan</span>
+    </a>
+    <nav class="nav-links" aria-label="Основная навигация">
+      <a href="#top">Главная</a>
+      <a href="#how">Как это работает</a>
+      <a href="#examples">Примеры</a>
+      <a href="#breeds">Породы</a>
+      <a href="#model">О модели</a>
+    </nav>
+    <a class="nav-action" href="#upload">Загрузить фото</a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-media" aria-hidden="true">
+        <span class="mesh mesh-one"></span>
+        <span class="mesh mesh-two"></span>
+        <span class="mesh mesh-three"></span>
+        <span class="scan-line line-one"></span>
+        <span class="scan-line line-two"></span>
+        <span class="motion-ribbon ribbon-one"></span>
+        <span class="motion-ribbon ribbon-two"></span>
+      </div>
+      <div class="hero-shade"></div>
+
+      <div class="hero-content">
+        <p class="eyebrow">Нейросеть для кошек и собак</p>
+        <h1>Кто этот пушистый?</h1>
+        <p class="hero-copy">
+          Загрузи фотографию, а модель определит, кошка это или собака, подскажет породу
+          и покажет уверенность предсказания.
+        </p>
+
+        <form id="upload" action="/predict" method="post" enctype="multipart/form-data" class="upload-card">
+          <label class="drop-zone">
+            <span class="drop-icon">UP</span>
+            <span class="drop-title">Выбери фото питомца</span>
+            <span class="drop-hint">JPG, PNG или WEBP</span>
+            <input id="pet-photo" type="file" name="image" accept="image/*" required>
+            <span class="file-row">
+              <span class="file-button">Обзор</span>
+              <span class="file-name" data-empty="Файл не выбран">Файл не выбран</span>
+            </span>
+          </label>
+          <button type="submit" {% if not model_ready %}disabled{% endif %}>Распознать</button>
+        </form>
+
+        {% if not model_ready %}
+          <p class="notice">Модель еще не обучена. Нужны файлы artifacts/model.pt и artifacts/labels.json.</p>
+        {% endif %}
+
+        {% if result %}
+          {% if result.error %}
+            <div class="result error">{{ result.error }}</div>
+          {% else %}
+            <div class="result">
+              <div>
+                <span>Животное</span>
+                <strong>{{ result.species }}</strong>
+              </div>
+              <div>
+                <span>Порода</span>
+                <strong>{{ result.breed }}</strong>
+              </div>
+              <div>
+                <span>Уверенность</span>
+                <strong>{{ result.confidence }}</strong>
+              </div>
+            </div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="section-head">
+        <p class="eyebrow dark">Как это работает</p>
+        <h2>От фотографии до породы за пару секунд</h2>
+      </div>
+      <div class="steps">
+        <article>
+          <span>01</span>
+          <h3>Загрузка</h3>
+          <p>Ты выбираешь фото, приложение приводит изображение к формату, понятному модели.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Анализ</h3>
+          <p>ResNet18 сравнивает признаки изображения с 37 породами из обучающего набора.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Ответ</h3>
+          <p>Сайт показывает вид животного, предполагаемую породу и процент уверенности.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="examples" class="section split-section">
+      <div>
+        <p class="eyebrow dark">Примеры</p>
+        <h2>Лучше всего работают четкие фото</h2>
+      </div>
+      <div class="example-grid">
+        <div class="example-tile">Морда крупно</div>
+        <div class="example-tile">Хороший свет</div>
+        <div class="example-tile">Питомец в кадре</div>
+      </div>
+    </section>
+
+    <section id="breeds" class="section">
+      <div class="section-head">
+        <p class="eyebrow dark">Породы</p>
+        <h2>Модель обучена на 37 классах</h2>
+      </div>
+      <div class="breed-cloud">
+        <span>Abyssinian</span><span>Bengal</span><span>Birman</span><span>Bombay</span>
+        <span>Maine Coon</span><span>Persian</span><span>Ragdoll</span><span>Siamese</span>
+        <span>Sphynx</span><span>Beagle</span><span>Boxer</span><span>Chihuahua</span>
+        <span>Shiba Inu</span><span>Pomeranian</span><span>Pug</span><span>Samoyed</span>
+        <span>Yorkshire Terrier</span>
+      </div>
+    </section>
+
+    <section id="model" class="section model-section">
+      <div>
+        <p class="eyebrow dark">О модели</p>
+        <h2>Компактная нейросеть для локального веб-приложения</h2>
+      </div>
+      <p>
+        Внутри используется ResNet18 на PyTorch. После обучения модель хранится локально в
+        artifacts/model.pt, поэтому сайт может распознавать новые фотографии без повторного обучения.
+      </p>
+    </section>
+  </main>
+  <script>
+    const fileInput = document.querySelector("#pet-photo");
+    const fileName = document.querySelector(".file-name");
+
+    fileInput?.addEventListener("change", () => {
+      fileName.textContent = fileInput.files?.[0]?.name || fileName.dataset.empty;
+    });
+  </script>
+</body>
+</html>

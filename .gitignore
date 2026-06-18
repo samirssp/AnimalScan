@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+artifacts/
+Cats-and-Dogs-Breed-Dataset-main/
